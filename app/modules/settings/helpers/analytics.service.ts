@@ -521,7 +521,7 @@ export class AnalyticsService {
 		}).pipe(
 			switchMap(({ content, modified, downloads }) => {
 				const rows = metricRows(downloads.aggregations.by);
-				const ids = rows.map((row) => `'${row.key.replace(/'/g, "\\'")}'`).join(',');
+				const ids = rows.map((row) => `'${escapeNxqlString(row.key)}'`).join(',');
 				const documents = ids
 					? this.httpClient.get<any>(`${this.apiUrl}/search/lang/NXQL/execute`, {
 							params: { query: `SELECT * FROM Document WHERE ecm:uuid IN (${ids})`, pageSize: 10 },
@@ -555,7 +555,7 @@ export class AnalyticsService {
 				switchMap((scope) =>
 					this.httpClient.get<any>(`${this.apiUrl}/search/lang/NXQL/execute`, {
 						params: {
-							query: `SELECT * FROM Document WHERE ecm:mixinType = 'Folderish' AND ecm:mixinType != 'HiddenInNavigation' AND ecm:isTrashed = 0 AND ecm:isVersion = 0 AND ecm:parentId = '${String(scope.uid).replace(/'/g, "\\'")}'`,
+							query: `SELECT * FROM Document WHERE ecm:mixinType = 'Folderish' AND ecm:mixinType != 'HiddenInNavigation' AND ecm:isTrashed = 0 AND ecm:isVersion = 0 AND ecm:parentId = '${escapeNxqlString(String(scope.uid))}'`,
 							pageSize: 50,
 						},
 					}),
@@ -625,6 +625,10 @@ function distributionThreshold(configScript: string): number | null {
 	return threshold !== null && threshold > 0 ? threshold : null;
 }
 
+function escapeNxqlString(value: string): string {
+	return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 function documentDistributionScopeQuery(path: string): string {
 	return (
 		'SELECT * FROM Document ' +
@@ -632,7 +636,7 @@ function documentDistributionScopeQuery(path: string): string {
 		'AND ecm:isProxy = 0 AND ' +
 		'ecm:isVersion = 0 AND ' +
 		'ecm:isTrashed = 0 AND ' +
-		`ecm:path STARTSWITH '${path.replace(/'/g, "\\'")}'`
+		`ecm:path STARTSWITH '${escapeNxqlString(path)}'`
 	);
 }
 

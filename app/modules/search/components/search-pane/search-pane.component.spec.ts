@@ -334,4 +334,15 @@ describe('SearchComponent', () => {
 		expect(component.selectedSavedSearch).toBeUndefined();
 		expect(publish).not.toHaveBeenCalled();
 	});
+
+	it('renders NXQL query preview as plain text instead of raw HTML', () => {
+		const textarea = document.createElement('textarea');
+		textarea.value = 'SELECT * FROM Document WHERE dc:title = "<img src=x onerror=alert(1)>"';
+		const code = document.createElement('code');
+		component.textareaElement = { nativeElement: textarea } as any;
+		component.queryParamsElement = { nativeElement: code } as any;
+		component.syncQueryParamsValue();
+		expect(code.querySelector('img')).toBeNull();
+		expect(code.textContent).toContain('<img src=x onerror=alert(1)>');
+	});
 });

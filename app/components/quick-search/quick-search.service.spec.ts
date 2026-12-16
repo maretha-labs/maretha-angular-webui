@@ -79,4 +79,14 @@ describe('Quick search safe highlighting', () => {
 		]);
 		expect(title.segments[0].every((chunk) => !chunk.text.includes('<'))).toBeTrue();
 	});
+
+	it('strips nested or obfuscated markup tags from highlight segments', () => {
+		const [title] = parseSuggestionHighlights([
+			{
+				field: 'dc:title',
+				segments: ['<scr<script>ipt>alert(1)</scr</script>ipt>'],
+			},
+		]);
+		expect(title.segments[0].map((chunk) => chunk.text).join('')).not.toContain('<script');
+	});
 });

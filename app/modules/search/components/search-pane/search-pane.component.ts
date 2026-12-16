@@ -131,8 +131,6 @@ export class SearchComponent implements OnDestroy {
 	private readonly destroyRef = inject(DestroyRef);
 	private nxqlQueryDefaultValue =
 		"SELECT *\nFROM Document\nWHERE NOT (ecm:path STARTSWITH '/maretha')\nAND ecm:isProxy = 0\nAND ecm:isVersion = 0\nAND ecm:isTrashed = 0";
-	private ampRegex = new RegExp('&', 'g');
-	private ltRegex = new RegExp('<', 'g');
 
 	@ViewChild('textarea') textareaElement: ElementRef | undefined;
 	@ViewChild('pre') preElement: ElementRef | undefined;
@@ -933,9 +931,7 @@ export class SearchComponent implements OnDestroy {
 		// If the last character is a newline character
 		if (text && text[text.length - 1] === '\n') text += ' '; // Add a placeholder space character to the final line
 
-		this.queryParamsElement!.nativeElement.innerHTML = text
-			? text.replace(this.ampRegex, '&amp;').replace(this.ltRegex, '<')
-			: '';
+		this.queryParamsElement!.nativeElement.textContent = text || '';
 		Prism.highlightElement(this.queryParamsElement!.nativeElement);
 	}
 

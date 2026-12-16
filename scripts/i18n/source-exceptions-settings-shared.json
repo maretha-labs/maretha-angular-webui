@@ -2397,15 +2397,6 @@
       "maximum": 1
     },
     {
-      "id": "078f53d4d370719c",
-      "file": "app/modules/settings/helpers/analytics.service.ts",
-      "kind": "typescript-string",
-      "text": "'${row.key.replace(/'/g, \"\\\\'\")}'",
-      "ownership": "technical-token",
-      "reason": "Reviewed parity change: internal query, selector, message key, SVG/CSS geometry, format token, sort indicator or numeric page position; this exact occurrence is not translatable prose.",
-      "maximum": 1
-    },
-    {
       "id": "3670eaae4fd2fa10",
       "file": "app/modules/settings/helpers/analytics.service.ts",
       "kind": "typescript-string",
@@ -2415,10 +2406,10 @@
       "maximum": 1
     },
     {
-      "id": "ffe33b000e831f03",
+      "id": "9b0879fc07f791ee",
       "file": "app/modules/settings/helpers/analytics.service.ts",
       "kind": "typescript-string",
-      "text": "SELECT * FROM Document WHERE ecm:mixinType = 'Folderish' AND ecm:mixinType != 'HiddenInNavigation' AND ecm:isTrashed = 0 AND ecm:isVersion = 0 AND ecm:parentId = '${String(scope.uid).replace(/'/g, \"\\\\'\")}'",
+      "text": "SELECT * FROM Document WHERE ecm:mixinType = 'Folderish' AND ecm:mixinType != 'HiddenInNavigation' AND ecm:isTrashed = 0 AND ecm:isVersion = 0 AND ecm:parentId = '${escapeNxqlString(String(scope.uid))}'",
       "ownership": "technical-token",
       "reason": "Reviewed parity change: internal query, selector, message key, SVG/CSS geometry, format token, sort indicator or numeric page position; this exact occurrence is not translatable prose.",
       "maximum": 1

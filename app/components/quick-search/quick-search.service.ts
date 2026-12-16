@@ -55,7 +55,7 @@ export class QuickSearchService {
 											Array.isArray(h.segments)
 												? h.segments
 														.filter((s: unknown) => typeof s === 'string')
-														.map((s: string) => s.replace(/<[^>]*>/g, ''))
+														.map((s: string) => stripHtmlTags(s))
 												: [],
 										)
 									: [],
@@ -133,6 +133,22 @@ export class QuickSearchService {
 	}
 }
 
+function stripHtmlTags(value: string): string {
+	let result = '';
+	let index = 0;
+	while (index < value.length) {
+		if (value[index] === '<') {
+			const end = value.indexOf('>', index + 1);
+			if (end !== -1) {
+				index = end + 1;
+				continue;
+			}
+		}
+		result += value[index++];
+	}
+	return result;
+}
+
 /** Accept only the suggester's em delimiters. Every fragment is rendered as Angular text. */
 export function parseSuggestionHighlights(value: unknown): SuggestionHighlight[] {
 	if (!Array.isArray(value)) return [];
@@ -148,7 +164,7 @@ export function parseSuggestionHighlights(value: unknown): SuggestionHighlight[]
 					for (const part of segment.split(/(<\/?em>)/gi)) {
 						if (/^<em>$/i.test(part)) matched = true;
 						else if (/^<\/em>$/i.test(part)) matched = false;
-						else if (part) chunks.push({ text: part.replace(/<[^>]*>/g, ''), matched });
+						else if (part) chunks.push({ text: stripHtmlTags(part), matched });
 					}
 					return chunks;
 				}),
