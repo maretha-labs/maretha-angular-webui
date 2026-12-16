@@ -811,31 +811,33 @@ export class NuxeoActionsMenuComponent<T = unknown> implements OnChanges {
 	selector: 'nx-tree-node',
 	standalone: true,
 	imports: messageTemplateImports,
-	template: `<li
-		role="treeitem"
-		[attr.aria-level]="depth() + 1"
-		[attr.aria-labelledby]="labelId"
-		[attr.aria-selected]="isSelected()"
-		[attr.aria-expanded]="isLeaf() ? null : opened()"
-		tabindex="0"
-		(click)="onNodeClick($event)"
-		(keydown)="onKeydown($event)"
-	>
-		@if (!isLeaf()) {
-			<button
-				type="button"
-				tabindex="-1"
-				(click)="onToggle($event)"
-				[attr.aria-label]="
-					opened()
-						? ('sdk.tree.collapse' | webuiMessage: 'Collapse')
-						: ('sdk.tree.expand' | webuiMessage: 'Expand')
-				"
-			>
-				{{ opened() ? '−' : '+' }}
-			</button>
-		}
-		<span [id]="labelId"><ng-container *ngTemplateOutlet="content(); context: context()" /></span>
+	template: `<li role="none">
+		<div
+			role="treeitem"
+			[attr.aria-level]="depth() + 1"
+			[attr.aria-labelledby]="labelId"
+			[attr.aria-selected]="isSelected()"
+			[attr.aria-expanded]="isLeaf() ? null : opened()"
+			tabindex="0"
+			(click)="onNodeClick($event)"
+			(keydown)="onKeydown($event)"
+		>
+			@if (!isLeaf()) {
+				<button
+					type="button"
+					tabindex="-1"
+					(click)="onToggle($event)"
+					[attr.aria-label]="
+						opened()
+							? ('sdk.tree.collapse' | webuiMessage: 'Collapse')
+							: ('sdk.tree.expand' | webuiMessage: 'Expand')
+					"
+				>
+					<span aria-hidden="true">{{ opened() ? '−' : '+' }}</span>
+				</button>
+			}
+			<span [id]="labelId"><ng-container *ngTemplateOutlet="content(); context: context()" /></span>
+		</div>
 		@if (opened() && !isLeaf()) {
 			<ul role="group">
 				<ng-content />
@@ -846,7 +848,7 @@ export class NuxeoActionsMenuComponent<T = unknown> implements OnChanges {
 		li {
 			list-style: none;
 		}
-		li:focus-visible {
+		[role='treeitem']:focus-visible {
 			outline: 2px solid var(--nuxeo-text-default, CanvasText);
 			outline-offset: 2px;
 		}
@@ -980,10 +982,27 @@ export class NuxeoTreeComponent {
 	}
 	private parents(item: HTMLElement): HTMLElement[] {
 		const parents: HTMLElement[] = [];
-		let parent = item.parentElement?.closest<HTMLElement>('[role="treeitem"]');
-		while (parent && parent.closest('[role="tree"]') === this.tree()) {
+		const tree = this.tree();
+		let current: HTMLElement | null = item;
+		while (current) {
+			const directParent: HTMLElement | null =
+				current.parentElement?.closest<HTMLElement>('[role="treeitem"]') ?? null;
+			const group: HTMLElement | null =
+				current.parentElement?.closest<HTMLElement>('[role="group"]') ?? null;
+			const siblingParent: HTMLElement | null = group?.previousElementSibling?.matches(
+				'[role="treeitem"]',
+			)
+				? (group.previousElementSibling as HTMLElement)
+				: null;
+			const parent: HTMLElement | null =
+				directParent && directParent.closest('[role="tree"]') === tree
+					? directParent
+					: siblingParent && siblingParent.closest('[role="tree"]') === tree
+						? siblingParent
+						: null;
+			if (!parent) break;
 			parents.push(parent);
-			parent = parent.parentElement?.closest<HTMLElement>('[role="treeitem"]');
+			current = parent;
 		}
 		return parents;
 	}
