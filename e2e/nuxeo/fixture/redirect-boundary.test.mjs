@@ -92,7 +92,18 @@ test(
 			localRequests.push({ path: request.url, method: request.method, body });
 			response.setHeader('Content-Type', 'text/html');
 			if (request.url.startsWith('/form/')) {
-				const action = request.url.replace('/form/', '/submit/');
+				const mode = request.url.slice('/form/'.length);
+				const actions = {
+					external307: '/submit/external307',
+					chain: '/submit/chain',
+					allowed: '/submit/allowed',
+				};
+				const action = Object.hasOwn(actions, mode) ? actions[mode] : null;
+				if (!action) {
+					response.writeHead(404);
+					response.end('Unknown fixture mode');
+					return;
+				}
 				response.end(
 					`<form method="post" action="${action}"><input name="password" value="synthetic-only-test-value"><button>Sign in</button></form>`,
 				);

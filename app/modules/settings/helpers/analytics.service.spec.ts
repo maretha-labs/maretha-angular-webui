@@ -515,4 +515,15 @@ describe('Analytics transport', () => {
 		expect(error).toHaveBeenCalled();
 		http.verify();
 	});
+	it('escapes backslashes before quotes in NXQL distribution path queries', () => {
+		TestBed.inject(AnalyticsService).getDistributionPaths('/default-domain').subscribe();
+		const http = TestBed.inject(HttpTestingController);
+		http
+			.expectOne((item) => item.url.endsWith('/path/default-domain'))
+			.flush({ uid: "uid\\' OR 1=1" });
+		const queryReq = http.expectOne((item) => item.url.endsWith('/search/lang/NXQL/execute'));
+		expect(queryReq.request.params.get('query')).toContain("ecm:parentId = 'uid\\\\\\' OR 1=1'");
+		queryReq.flush({ entries: [] });
+		http.verify();
+	});
 });

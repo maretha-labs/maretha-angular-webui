@@ -184,6 +184,22 @@ export function validateCatalogues(catalogues) {
 	return errors;
 }
 
+function stripHtmlTags(value) {
+	let result = '';
+	let index = 0;
+	while (index < value.length) {
+		if (value[index] === '<') {
+			const end = value.indexOf('>', index + 1);
+			if (end !== -1) {
+				index = end + 1;
+				continue;
+			}
+		}
+		result += value[index++];
+	}
+	return result;
+}
+
 const ACCENTS = { a: 'á', e: 'ë', i: 'ï', o: 'ö', u: 'ü', A: 'Á', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü' };
 export function pseudoMessage(message) {
 	const ast = parse(message, { ignoreTag: true, requiresOtherClause: true });
@@ -199,7 +215,7 @@ export function pseudoMessage(message) {
 				return {
 					...node,
 					value: node.value.trim()
-						? `⟦${value}${'·'.repeat(Math.ceil(node.value.replace(/<[^>]*>/g, '').length * 0.3))}⟧`
+						? `⟦${value}${'·'.repeat(Math.ceil(stripHtmlTags(node.value).length * 0.3))}⟧`
 						: value,
 				};
 			}

@@ -229,7 +229,7 @@ describe('DocumentCollectionsService collection loading and membership', () => {
 			.allArgs()
 			.map((args) => args[0] as string)
 			.find((url) => url.includes('/user_collections/'));
-		expect(listing).toContain('sortBy=dc%3Atitle'.replace('%3A', ':'));
+		expect(listing).toContain('sortBy=dc:title');
 		expect(listing).toContain('sortOrder=desc');
 		expect(listing).toContain('pageSize=100');
 		http.get.calls.reset();

@@ -157,7 +157,7 @@ export function nuxeoFilter(
 			throw new Error(`nuxeo-filter condition ${key} has the wrong type.`);
 	}
 	const values = (value: string, multiple: boolean) =>
-		multiple ? value.trim().split(/\s*,\s*/) : [value];
+		multiple ? value.split(',').map((entry) => entry.trim()) : [value];
 	const checks: ((context: NuxeoFilterContext) => boolean)[] = Object.entries(CONDITIONS)
 		.filter(([key]) => conditions[key as keyof typeof CONDITIONS])
 		.map(([key, { check, multiple }]) => {
