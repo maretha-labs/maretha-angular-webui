@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { compareManifest, MANIFEST } from './core-manifest.mjs';
+import { compareManifest, createManifest, MANIFEST } from './core-manifest.mjs';
 import { SLOTS } from './custom/new-contribution.mjs';
 import { MODES } from './custom/new-layout.mjs';
 import { kebab, ownerPrefix } from './custom/scaffold.mjs';
@@ -114,10 +114,10 @@ export function unknownDefaultIds(indexText, catalogText) {
 	return [...named].filter((id) => !catalogText.includes(`\`${id}\``)).sort();
 }
 
-/** The locked files that differ from the worktree's committed manifest, as `kind: file` lines. */
-export function manifestDrift(worktree) {
-	const manifest = JSON.parse(readFileSync(path.join(worktree, MANIFEST), 'utf8'));
-	return Object.entries(compareManifest(worktree, manifest)).flatMap(([kind, files]) =>
+/** The locked files that differ from `manifest` (defaulting to the worktree's committed manifest), as `kind: file` lines. */
+export function manifestDrift(worktree, manifest) {
+	const baseline = manifest ?? JSON.parse(readFileSync(path.join(worktree, MANIFEST), 'utf8'));
+	return Object.entries(compareManifest(worktree, baseline)).flatMap(([kind, files]) =>
 		files.map((file) => `${kind}: ${file}`),
 	);
 }
@@ -128,6 +128,7 @@ function createWorktree() {
 		cwd: root,
 		stdio: 'inherit',
 	});
+	const baseline = createManifest(worktree);
 	symlinkSync(
 		path.join(root, 'node_modules'),
 		path.join(worktree, 'node_modules'),
@@ -135,7 +136,7 @@ function createWorktree() {
 	);
 	rmSync(path.join(worktree, 'custom'), { recursive: true, force: true });
 	cpSync(path.join(root, EXAMPLE), path.join(worktree, 'custom'), { recursive: true });
-	return worktree;
+	return { worktree, baseline };
 }
 
 function removeWorktree(worktree) {
@@ -197,7 +198,7 @@ function specsPass(worktree) {
 	return result.status === 0;
 }
 
-function proveFailures(worktree) {
+function proveFailures(worktree, baseline) {
 	const zone = path.join(worktree, 'custom');
 	// A deleted spec is a coverage gap.
 	const spec = listFiles(zone).find((file) => isSpec(file) && file.includes('/contributions/'));
@@ -214,7 +215,7 @@ function proveFailures(worktree) {
 	// A file written outside custom/ is reported by the manifest check.
 	const escape = path.join(worktree, 'app', 'acme-escape.ts');
 	writeFileSync(escape, 'export const escaped = true;\n');
-	const escapeFails = manifestDrift(worktree).includes('added: app/acme-escape.ts');
+	const escapeFails = manifestDrift(worktree, baseline).includes('added: app/acme-escape.ts');
 	unlinkSync(escape);
 	return { missingSpecFails, templateFails, escapeFails };
 }
@@ -251,7 +252,7 @@ async function main(argv) {
 		);
 	pass('default ids: every maretha.* id in index.ts is in the slot catalog');
 
-	const worktree = createWorktree();
+	const { worktree, baseline } = createWorktree();
 	console.log(`Worktree of ${commit.slice(0, 8)} with ${EXAMPLE} as custom/: ${worktree}`);
 	if (!keep) process.on('exit', () => removeWorktree(worktree));
 	try {
@@ -259,16 +260,16 @@ async function main(argv) {
 		pass('lint as custom/');
 		if (!compiles(worktree)) fail('compile', ['Angular compiler errors above']);
 		pass('strict template compilation');
-		let drift = manifestDrift(worktree);
+		let drift = manifestDrift(worktree, baseline);
 		if (drift.length) fail('core manifest', drift);
 		if (!specsPass(worktree)) fail('specs', ['Karma failures above']);
 		pass('specs');
-		drift = manifestDrift(worktree);
+		drift = manifestDrift(worktree, baseline);
 		if (drift.length) fail('core manifest', drift);
-		pass(`core manifest: only custom/ differs from ${MANIFEST}`);
+		pass('core manifest: only custom/ differs from HEAD');
 		let proved;
 		if (prove) {
-			proved = proveFailures(worktree);
+			proved = proveFailures(worktree, baseline);
 			const unproved = Object.entries(proved)
 				.filter(([, failed]) => !failed)
 				.map(([name]) => name);
