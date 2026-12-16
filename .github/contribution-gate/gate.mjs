@@ -1,5 +1,5 @@
 // Contribution gate decision. Pure: no network, no file system, no process. The
-// workflow (pull_request_target, base-branch code only) collects the pull request's
+// workflow (pull_request, base-branch code only) collects the pull request's
 // metadata through the API, calls `evaluate`, and posts the result as the
 // `contribution-gate` check and one sticky comment. Branch names, titles, bodies and labels
 // are data here; nothing in this module hands them to a shell.

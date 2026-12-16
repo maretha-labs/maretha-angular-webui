@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -53,6 +53,7 @@ const answers = {
 
 describe('pullRequestNumber', () => {
 	it('reads the pull request from each event the workflow listens to', () => {
+		assert.equal(pullRequestNumber('pull_request', { pull_request: { number: 7 } }), 7);
 		assert.equal(pullRequestNumber('pull_request_target', { pull_request: { number: 7 } }), 7);
 		const comment = (body, issue = { number: 7, pull_request: {} }) => ({
 			issue,
@@ -149,6 +150,17 @@ describe('maintainersAmong', () => {
 			'linus',
 		]);
 	});
+
+	it('treats HTTP 403 from a read-only token as no maintainer permissions', async () => {
+		const forbidden = Object.assign(new Error('HTTP 403'), { status: 403 });
+		const api = {
+			...fakeApi(answers),
+			get: async () => {
+				throw forbidden;
+			},
+		};
+		assert.deepEqual(await maintainersAmong(api, repo, ['grace']), []);
+	});
 });
 
 describe('publish', () => {
@@ -220,11 +232,28 @@ describe('main', () => {
 
 	it('evaluates a confirmed fix and publishes a passing check bound to the head commit', async () => {
 		const api = fakeApi(answers);
-		const line = await main(env('pull_request_target', { pull_request: { number: 7 } }), api);
+		const line = await main(env('pull_request', { pull_request: { number: 7 } }), api);
 		assert.equal(line, `${CHECK_NAME}: success for abc123 (route fix)`);
 		const check = api.writes.find((w) => w.route.endsWith('/check-runs'));
 		assert.equal(check.body.conclusion, 'success');
 		assert.equal(check.body.head_sha, 'abc123');
+	});
+
+	it('falls back to the step summary when the token is read-only', async () => {
+		const forbidden = Object.assign(new Error('HTTP 403'), { status: 403 });
+		const api = {
+			...fakeApi(answers),
+			post: async () => {
+				throw forbidden;
+			},
+		};
+		const summaryFile = path.join(directory, 'summary.md');
+		const line = await main(
+			env('pull_request', { pull_request: { number: 7 } }, { GITHUB_STEP_SUMMARY: summaryFile }),
+			api,
+		);
+		assert.equal(line, `${CHECK_NAME}: success for abc123 (route fix, read-only token)`);
+		assert.match(readFileSync(summaryFile, 'utf8'), /contribution-gate: success/);
 	});
 
 	it('fails the check when the issue label came from a non-maintainer', async () => {

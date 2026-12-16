@@ -8,7 +8,7 @@
 //   node .github/contribution-gate/run.mjs
 //   env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_NAME, GITHUB_EVENT_PATH,
 //        INPUT_PULL_REQUEST (workflow_dispatch)
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CUSTOMER_PATHS } from '../../scripts/core-manifest.mjs';
@@ -22,7 +22,8 @@ export const routes = () => JSON.parse(readFileSync(path.join(here, 'routes.json
 
 /** The pull request the event is about, or null when the event is not for the gate. */
 export function pullRequestNumber(eventName, event, inputs = {}) {
-	if (eventName === 'pull_request_target') return event.pull_request?.number ?? null;
+	if (eventName === 'pull_request' || eventName === 'pull_request_target')
+		return event.pull_request?.number ?? null;
 	if (eventName === 'issue_comment')
 		return event.issue?.pull_request && /^\/gate\b/.test((event.comment?.body ?? '').trim())
 			? event.issue.number
@@ -49,7 +50,11 @@ export function client(token, fetchImpl = globalThis.fetch, base = 'https://api.
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
 		if (method === 'GET' && response.status === 404) return null;
-		if (!response.ok) throw new Error(`${method} ${route} answered HTTP ${response.status}.`);
+		if (!response.ok) {
+			const error = new Error(`${method} ${route} answered HTTP ${response.status}.`);
+			error.status = response.status;
+			throw error;
+		}
 		return response.status === 204 ? null : response.json();
 	};
 	return {
@@ -116,30 +121,45 @@ export async function maintainersAmong(api, repo, logins) {
 	const maintainers = [];
 	for (const login of logins) {
 		if (!login) continue;
-		const answer = await api.get(
-			`/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`,
-		);
-		if (answer && ['admin', 'write'].includes(answer.permission)) maintainers.push(login);
+		try {
+			const answer = await api.get(
+				`/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`,
+			);
+			if (answer && ['admin', 'write'].includes(answer.permission)) maintainers.push(login);
+		} catch (error) {
+			if (error?.status === 403) continue;
+			throw error;
+		}
 	}
 	return maintainers;
 }
 
 /** One sticky comment per pull request, found by its marker, and the check run on the head commit. */
-export async function publish(api, repo, number, result) {
+export async function publish(api, repo, number, result, summaryPath) {
 	const base = `/repos/${repo}`;
-	const comments = await api.list(`${base}/issues/${number}/comments`);
-	const existing = comments.find(
-		(comment) => typeof comment.body === 'string' && comment.body.startsWith(COMMENT_MARKER),
-	);
-	if (existing) await api.patch(`${base}/issues/comments/${existing.id}`, { body: result.comment });
-	else await api.post(`${base}/issues/${number}/comments`, { body: result.comment });
-	await api.post(`${base}/check-runs`, {
-		name: CHECK_NAME,
-		head_sha: result.headSha,
-		status: 'completed',
-		conclusion: result.conclusion,
-		output: { title: result.summary, summary: result.comment },
-	});
+	try {
+		const comments = await api.list(`${base}/issues/${number}/comments`);
+		const existing = comments.find(
+			(comment) => typeof comment.body === 'string' && comment.body.startsWith(COMMENT_MARKER),
+		);
+		if (existing)
+			await api.patch(`${base}/issues/comments/${existing.id}`, { body: result.comment });
+		else await api.post(`${base}/issues/${number}/comments`, { body: result.comment });
+		await api.post(`${base}/check-runs`, {
+			name: CHECK_NAME,
+			head_sha: result.headSha,
+			status: 'completed',
+			conclusion: result.conclusion,
+			output: { title: result.summary, summary: result.comment },
+		});
+		return true;
+	} catch (error) {
+		if (error?.status === 403) {
+			if (summaryPath) appendFileSync(summaryPath, `${result.comment}\n`);
+			return false;
+		}
+		throw error;
+	}
 }
 
 /** Reads the event from env, runs the gate, returns one log line. */
@@ -156,8 +176,9 @@ export async function main(env, api) {
 	const { pr, actors } = await collect(api, repo, number);
 	const maintainers = await maintainersAmong(api, repo, actors);
 	const result = evaluate(pr, { ...routes(), maintainers, customerPaths: [...CUSTOMER_PATHS] });
-	await publish(api, repo, number, result);
-	return `${CHECK_NAME}: ${result.conclusion} for ${result.headSha} (route ${result.route ?? 'none'})`;
+	const published = await publish(api, repo, number, result, env.GITHUB_STEP_SUMMARY);
+	const suffix = published ? '' : ', read-only token';
+	return `${CHECK_NAME}: ${result.conclusion} for ${result.headSha} (route ${result.route ?? 'none'}${suffix})`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
