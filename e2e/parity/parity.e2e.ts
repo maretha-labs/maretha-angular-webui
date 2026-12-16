@@ -563,14 +563,11 @@ test('local real Browse drawer contract', async ({ browser }, info) => {
 					await page.keyboard.press(collapse);
 					await expect(domain).toHaveCount(0);
 					await expect(root).toBeFocused();
-					await expect(root.locator(':scope > .tree-item .tree-toggle svg')).toHaveAttribute(
+					await expect(root.locator('.tree-toggle svg')).toHaveAttribute(
 						'data-icon',
 						'chevron-right',
 					);
-					await expect(root.locator(':scope > .tree-item .tree-icon svg')).toHaveAttribute(
-						'data-icon',
-						'folder',
-					);
+					await expect(root.locator('.tree-icon svg')).toHaveAttribute('data-icon', 'folder');
 					await page.keyboard.press(expand);
 					await expect(domain).toBeVisible();
 					for (const [parent, child] of [
@@ -600,22 +597,17 @@ test('local real Browse drawer contract', async ({ browser }, info) => {
 						expect(bounds!.height).toBeGreaterThanOrEqual(24);
 					}
 					await expect(tree.locator('.tree-icon:visible')).toHaveCount(8);
-					await expect(root.locator(':scope > .tree-item .tree-icon svg')).toHaveAttribute(
-						'data-icon',
-						'folder-open',
-					);
+					await expect(root.locator('.tree-icon svg')).toHaveAttribute('data-icon', 'folder-open');
 					await expect(
-						tree.locator(
-							'[data-tree-node="browse-interaction-results"] > .tree-item .tree-icon svg',
-						),
+						tree.locator('[data-tree-node="browse-interaction-results"] .tree-icon svg'),
 					).toHaveAttribute('data-icon', 'file');
 					await expect(
-						tree.locator('[data-tree-node="browse-workflows"] > .tree-item .tree-icon svg'),
+						tree.locator('[data-tree-node="browse-workflows"] .tree-icon svg'),
 					).toHaveAttribute('data-icon', 'folder');
 					await page.locator('[data-fixture-notice]').hover();
 					await settle(page);
 					if (phase === 'after') {
-						const rootToggle = root.locator(':scope > .tree-item .tree-toggle');
+						const rootToggle = root.locator('.tree-toggle');
 						const hitTargets = await rootToggle.evaluate((toggle) => {
 							const bounds = toggle.getBoundingClientRect();
 							const link = toggle
@@ -680,7 +672,7 @@ test('local real Browse drawer contract', async ({ browser }, info) => {
 						}));
 						expect(hovered).toEqual({ background: 'rgba(0, 0, 0, 0)', fontWeight: '400' });
 						await page.setViewportSize({ width: 1280, height: 300 });
-						const lastRow = tree.locator('[data-tree-node="browse-workflows"] > .tree-item');
+						const lastRow = tree.locator('[data-tree-node="browse-workflows"]');
 						await lastRow.scrollIntoViewIfNeeded();
 						const scrolling = await lastRow.evaluate((item) => {
 							const content = item.closest('.nx-drawer__content')!;
@@ -750,8 +742,8 @@ test('local real Browse drawer contract', async ({ browser }, info) => {
 							const icon = item.querySelector('.tree-icon')!;
 							const iconStyle = getComputedStyle(icon);
 							return {
-								id: node.getAttribute('data-tree-node'),
-								level: node.getAttribute('aria-level'),
+								id: item.getAttribute('data-tree-node'),
+								level: item.getAttribute('aria-level'),
 								label: label.textContent?.trim(),
 								row: item.getBoundingClientRect().toJSON(),
 								labelBounds: label.getBoundingClientRect().toJSON(),

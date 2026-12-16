@@ -147,8 +147,10 @@ describe('Document tree', () => {
 		parent.focus();
 		press(parent, 'ArrowRight');
 		fixture.detectChanges();
-		expect(parent.querySelector('[role="group"]')).not.toBeNull();
-		expect(parent.querySelector('[role="status"]')?.textContent).toContain('Loading');
+		expect(parent.nextElementSibling?.getAttribute('role')).toBe('group');
+		expect(parent.nextElementSibling?.querySelector('[role="status"]')?.textContent).toContain(
+			'Loading',
+		);
 		expect(document.activeElement).toBe(parent);
 		children.next({ entries: [folder('child', '/first/child')], isNextPageAvailable: false });
 		children.complete();
@@ -156,7 +158,7 @@ describe('Document tree', () => {
 		fixture.detectChanges();
 		press(parent, 'ArrowRight');
 		expect(document.activeElement).toBe(items()[1]);
-		expect(items()[1].parentElement?.closest('[role="treeitem"]')).toBe(parent);
+		expect(items()[1].closest('[role="group"]')?.previousElementSibling).toBe(parent);
 		press(items()[1], 'Enter');
 		expect(selected).toHaveBeenCalledOnceWith(folder('child', '/first/child'));
 		press(items()[1], 'ArrowLeft');
