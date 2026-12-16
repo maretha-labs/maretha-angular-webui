@@ -7,6 +7,32 @@ version; its own notes are in [app/extensions/CHANGELOG.md](app/extensions/CHANG
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-16
+
+### Fixed
+
+- **Security:** render the administrator NXQL query preview via `textContent` instead of raw
+  `innerHTML` (`search-pane.component.ts`), escape backslashes before quotes in analytics NXQL
+  string literals (`analytics.service.ts`), replace polynomial-backtracking whitespace splitting in
+  `nuxeoFilter()`, and replace single-pass HTML tag stripping in quick-search highlights and the
+  i18n pseudo-locale generator with a linear scanner.
+- **Accessibility:** update both the SDK `nx-tree-node` primitive and `DocumentTreeComponent` to
+  keep child `role="group"` containers outside parent `role="treeitem"` elements, upgrade
+  `@axe-core/playwright` to `4.14.1`, and lift the Dependabot hold on axe 4.14 (#40).
+- **Tests:** wait for focus to return after closing the column dialog (`repository-search.component.spec.ts`).
+
+### Changed
+
+- Dependencies: upgrade Font Awesome core and free icon sets to 7.3.1, upgrade `marked` to 18.2,
+  move the Jasmine toolchain together, remove unused packages (`ngx-doc-viewer`,
+  `@larscom/ngx-translate-module-loader`, `@babel/runtime`), and patch transitive dev advisories
+  (`cross-spawn`, `css-what`, `minimatch`, `http-proxy-middleware`, `terser`, `semver`, `ws`,
+  `engine.io`).
+- CI and contribution workflow: run Runtime CI on pushes to `main`, switch `Contribution gate`
+  from `pull_request_target` to `pull_request` with read-only token fallback, keep Dependabot to
+  security updates, loosen PR contribution rules, regenerate `core.manifest.json` at release time
+  only, compare `verify:examples` against `HEAD`, and exclude vendored `assets/js/**` from CodeQL.
+
 ## [2.0.0] - 2026-11-12
 
 ### Changed
@@ -99,6 +125,7 @@ Tested with:
 - Isolated execution workers for the automated pull-request review.
 - A Nuxeo Marketplace listing.
 
-[Unreleased]: https://github.com/maretha-labs/maretha-angular-webui/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/maretha-labs/maretha-angular-webui/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/maretha-labs/maretha-angular-webui/releases/tag/v2.0.1
 [2.0.0]: https://github.com/maretha-labs/maretha-angular-webui/releases/tag/v2.0.0
 [1.0.0]: https://github.com/maretha-labs/maretha-angular-webui/releases/tag/v1.0.0

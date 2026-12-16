@@ -1,5 +1,17 @@
 # WebUI SDK release notes
 
+## 2.0.1 — 2026-12-16
+
+### Fixed
+
+- `nx-tree-node` places its child `role="group"` list as a sibling of `role="treeitem"` inside a
+  `role="none"` list item (WAI-ARIA APG treeview pattern) and marks the decorative `+/−` toggle
+  glyph `aria-hidden="true"`, resolving axe 4.14 `label-content-name-mismatch` findings while
+  keeping `NuxeoTreeComponent` compatible with both sibling and nested `role="group"` trees.
+- `nuxeoFilter()` splits multi-value strings without polynomial regex backtracking.
+
+The public API and Angular peer range (`@angular/* ^22.2.0`) are unchanged.
+
 ## 2.0.0 — 2026-11-12
 
 ### Breaking change and migration
