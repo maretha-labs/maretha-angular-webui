@@ -470,4 +470,27 @@ describe('Document tree', () => {
 		await Promise.resolve();
 		expect(browser.getTreeNode).toHaveBeenCalledTimes(2);
 	});
+	it('ignores toggle on leaves, bubbled child keydowns, and ArrowRight on empty expanded folders', async () => {
+		browser.getTreeChildren.and.callFake((uid: string) =>
+			uid === 'root'
+				? of({ entries: [folder('empty'), leaf('leaf-item')], isNextPageAvailable: false })
+				: of({ entries: [], isNextPageAvailable: false }),
+		);
+		const fixture = await render();
+		const [emptyNode, leafNode] = fixture.componentInstance.rootNodes;
+		fixture.componentInstance.toggleNode(leafNode);
+		expect(leafNode.isExpanded).toBeFalse();
+
+		fixture.componentInstance.toggleNode(emptyNode);
+		await fixture.whenStable();
+		fixture.detectChanges();
+		const emptyEl = fixture.nativeElement.querySelector('[data-tree-node="empty"]') as HTMLElement;
+		emptyEl.focus();
+		emptyEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+		expect(document.activeElement).toBe(emptyEl);
+
+		const childButton = emptyEl.querySelector('button.tree-link') as HTMLElement;
+		childButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		expect(document.activeElement).toBe(emptyEl);
+	});
 });

@@ -67,7 +67,7 @@ release is prepared, and `npm run verify` compares a customized copy with the re
   "startedAt": "...",
   "finishedAt": "...",
   "node": "v24.18.0",
-  "versions": { "app": "2.0.0", "sdk": "2.0.0", "manifest": "2.0.0" },
+  "versions": { "app": "2.0.1", "sdk": "2.0.1", "manifest": "2.0.1" },
   "tree": { "commit": "<sha>", "dirty": true, "fingerprint": "<sha256>" },
   "checks": [{ "id": "core-manifest", "command": "...", "status": "pass", "durationMs": 0 }]
 }

@@ -162,4 +162,36 @@ describe('SDK tree keyboard and focus', () => {
 		render();
 		expect(items().filter((item) => item.tabIndex === 0).length).toBe(1);
 	});
+	it('toggles via button click without selecting and supports legacy nested group markup', () => {
+		const parent = items()[0];
+		const toggle = parent.querySelector('button') as HTMLButtonElement;
+		toggle.click();
+		fixture.detectChanges();
+		expect(fixture.componentInstance.opened).toBeFalse();
+		expect(document.activeElement).toBe(parent);
+		expect(fixture.componentInstance.selected).toBeNull();
+
+		@Component({
+			imports: [NuxeoTreeComponent],
+			template: `<nx-tree label="Legacy nested"
+				><li role="treeitem" aria-expanded="true" aria-selected="false">
+					<span>Outer</span>
+					<ul role="group">
+						<li role="treeitem" aria-selected="false">Inner</li>
+					</ul>
+				</li></nx-tree
+			>`,
+		})
+		class NestedTreeHost {}
+		const nested = TestBed.createComponent(NestedTreeHost);
+		nested.detectChanges();
+		const nestedItems = Array.from(
+			nested.nativeElement.querySelectorAll('[role="treeitem"]'),
+		) as HTMLElement[];
+		nestedItems[1].focus();
+		nestedItems[1].dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+		);
+		expect(document.activeElement).toBe(nestedItems[0]);
+	});
 });
