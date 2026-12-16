@@ -172,5 +172,10 @@
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0"
+  },
+  "overrides": {
+    "http-proxy-middleware": ">=4.2.2",
+    "semver@^7.0.0": ">=7.8.6",
+    "terser": ">=5.51.4"
   }
 }
